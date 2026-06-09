@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xl2typ"
+version = "0.0.1"
+description = "basic xlsx sheet to typst format"
+requires-python = ">=3.11"
+dependencies = [
+	"openpyxl",
+]
+
+[project.scripts]
+xl2typ = "xl2typ:run"
