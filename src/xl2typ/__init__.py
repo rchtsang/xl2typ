@@ -17,6 +17,7 @@ class Config():
     padding: int = 0
     columns: list[str]|None = None
     timefmt: str = "%m/%d"
+    prefix: str = "#"
 
 def load_table(xlsx_path: Path, sheetname: str | None = None) -> Worksheet:
     """load a worksheet from an excel workbook"""
@@ -84,7 +85,7 @@ def convert(
     columns = f"({', '.join(cfg.columns)})" if cfg.columns else ws.max_column
 
     typst_rows = [
-        f"#table(",
+        f"{cfg.prefix}table(",
         f"  columns: {columns},"
     ] + [
         f"  {row}," for row in typst_rows

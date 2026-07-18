@@ -12,7 +12,7 @@ parser.add_argument('-o', '--output', type=Path, default=None,
 parser.add_argument('--padding', type=int, default=cfg.padding,
     help=f"space padding (default: {cfg.padding}")
 parser.add_argument('--columns', type=list, default=cfg.columns,
-    help="typst columns argument (default: integer num rows)")
+    help="typst columns argument (default: integer max columns)")
 
 args = parser.parse_args()
 
