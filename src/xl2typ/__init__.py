@@ -74,6 +74,9 @@ def _border_width(style: str | None) -> str | None:
     return widths.get(style, "0.5pt")
 
 def _side_to_typst(side) -> str | None:
+    if side is None:
+        return None
+
     width = _border_width(side.style)
     if width is None:
         return None
