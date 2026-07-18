@@ -2,30 +2,60 @@ from . import *
 
 import argparse
 
-cfg = Config()
+def run() -> None:
+    cfg = Config()
 
-parser = argparse.ArgumentParser("xl2typ", description=__doc__)
-parser.add_argument('xlsx_path', type=Path,
-    help="path to xlsx workbook")
-parser.add_argument('-o', '--output', type=Path, default=None,
-    help="path to output file (default replace .xlsx with .typ)")
-parser.add_argument('--padding', type=int, default=cfg.padding,
-    help=f"space padding (default: {cfg.padding}")
-parser.add_argument('--columns', type=list, default=cfg.columns,
-    help="typst columns argument (default: integer max columns)")
+    parser = argparse.ArgumentParser("xl2typ", description=__doc__)
+    parser.add_argument('xlsx_path', type=Path,
+        help="path to xlsx workbook")
+    parser.add_argument('-o', '--output', type=Path, default=None,
+        help="path to output file (default replace .xlsx with .typ)")
+    parser.add_argument('--padding', type=int, default=cfg.padding,
+        help=f"space padding (default: {cfg.padding})")
+    parser.add_argument('--columns', default=cfg.table.columns,
+        help="Typst table columns argument (default: integer max columns)")
+    parser.add_argument('--rows', default=cfg.table.rows,
+        help="Typst table rows argument")
+    parser.add_argument('--gutter', default=cfg.table.gutter,
+        help="Typst table gutter argument")
+    parser.add_argument('--column-gutter', dest='column_gutter',
+        default=cfg.table.column_gutter,
+        help="Typst table column-gutter argument")
+    parser.add_argument('--row-gutter', dest='row_gutter',
+        default=cfg.table.row_gutter,
+        help="Typst table row-gutter argument")
+    parser.add_argument('--inset', default=cfg.table.inset,
+        help="Typst table inset argument")
+    parser.add_argument('--align', default=cfg.table.align,
+        help="Typst table align argument")
+    parser.add_argument('--fill', default=cfg.table.fill,
+        help="Typst table fill argument")
+    parser.add_argument('--stroke', default=cfg.table.stroke,
+        help="Typst table stroke argument")
 
-args = parser.parse_args()
+    args = parser.parse_args()
 
-assert args.xlsx_path.exists(), \
-    "file not found: {}".format(str(args.xlsx_path))
+    assert args.xlsx_path.exists(), \
+        "file not found: {}".format(str(args.xlsx_path))
 
-cfg.padding = args.padding
-cfg.columns = args.columns
+    cfg.padding = args.padding
+    cfg.table.columns = args.columns
+    cfg.table.rows = args.rows
+    cfg.table.gutter = args.gutter
+    cfg.table.column_gutter = args.column_gutter
+    cfg.table.row_gutter = args.row_gutter
+    cfg.table.inset = args.inset
+    cfg.table.align = args.align
+    cfg.table.fill = args.fill
+    cfg.table.stroke = args.stroke
 
-ws = load_table(args.xlsx_path)
+    ws = load_table(args.xlsx_path)
 
-if args.output is None:
-    args.output = args.xlsx_path.with_suffix(".typ")
+    if args.output is None:
+        args.output = args.xlsx_path.with_suffix(".typ")
 
-with open(args.output, 'w') as f:
-    f.write(convert(ws, cfg))
+    with open(args.output, 'w') as f:
+        f.write(convert(ws, cfg))
+
+if __name__ == "__main__":
+    run()

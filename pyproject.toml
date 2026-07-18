@@ -12,4 +12,4 @@ dependencies = [
 ]
 
 [project.scripts]
-xl2typ = "xl2typ:run"
+xl2typ = "xl2typ.__main__:run"
