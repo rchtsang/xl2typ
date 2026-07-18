@@ -13,6 +13,8 @@ convert xlsx sheet to typst table
 """
 
 TypstValue: TypeAlias = int | str | list[str]
+CellSpan: TypeAlias = tuple[int, int]
+
 
 @dataclass(slots=True)
 class TableConfig:
@@ -27,6 +29,7 @@ class TableConfig:
     fill: TypstValue | None = None
     stroke: TypstValue | None = None
 
+
 @dataclass(slots=True)
 class Config():
     """default configurations for conversion"""
@@ -35,66 +38,120 @@ class Config():
     prefix: str = "#"
     table: TableConfig = field(default_factory=TableConfig)
 
+
 def _typst_arg_name(name: str) -> str:
     return name.replace("_", "-")
+
 
 def _typst_value(value: TypstValue) -> str:
     if isinstance(value, list):
         return f"({', '.join(value)})"
     return str(value)
 
-def _color_to_typst(color) -> str | None:
-    if color is None:
+
+@dataclass(slots=True)
+class TypstCell:
+    """Typst representation of one Excel cell."""
+    text: str
+    args: list[str] = field(default_factory=list)
+
+    @classmethod
+    def from_excel(
+        cls,
+        cell: Cell,
+        timefmt: str,
+        span: CellSpan | None = None,
+        mod: Callable[[str], str] | None = None,
+    ) -> "TypstCell":
+        text = cls._text(cell.value, timefmt)
+        if mod:
+            text = mod(text)
+
+        args = []
+        if span:
+            rowspan, colspan = span
+            args.extend([
+                f"rowspan: {rowspan}",
+                f"colspan: {colspan}",
+            ])
+
+        if fill := cls._fill(cell):
+            args.append(f"fill: {fill}")
+
+        if stroke := cls._border(cell):
+            args.append(f"stroke: {stroke}")
+
+        return cls(text, args)
+
+    @staticmethod
+    def _text(value, timefmt: str) -> str:
+        if isinstance(value, datetime):
+            return value.strftime(timefmt)
+        if value is not None:
+            return str(value)
+        return ""
+
+    @staticmethod
+    def _color(color) -> str | None:
+        if color is None:
+            return None
+
+        if color.type == "rgb" and color.rgb:
+            rgb = color.rgb[-6:]
+            return f'rgb("#{rgb.lower()}")'
+
         return None
 
-    if color.type == "rgb" and color.rgb:
-        rgb = color.rgb[-6:]
-        return f'rgb("#{rgb.lower()}")'
+    @classmethod
+    def _fill(cls, cell: Cell) -> str | None:
+        if cell.fill.fill_type != "solid":
+            return None
 
-    return None
+        return cls._color(cell.fill.fgColor)
 
-def _fill_to_typst(cell: Cell) -> str | None:
-    fill = cell.fill
-    if fill.fill_type != "solid":
+    @staticmethod
+    def _border_width(style: str | None) -> str | None:
+        if style is None:
+            return None
+
+        widths = {
+            "hair": "0.25pt",
+            "thin": "0.5pt",
+            "medium": "1pt",
+            "thick": "1.5pt",
+            "double": "1pt",
+        }
+        return widths.get(style, "0.5pt")
+
+    @classmethod
+    def _border_side(cls, side) -> str | None:
+        if side is None:
+            return None
+
+        if width := cls._border_width(side.style):
+            color = cls._color(side.color) or "black"
+            return f"{width} + {color}"
+
         return None
 
-    return _color_to_typst(fill.fgColor)
+    @classmethod
+    def _border(cls, cell: Cell) -> str | None:
+        sides = []
+        for name in ("left", "right", "top", "bottom"):
+            if stroke := cls._border_side(getattr(cell.border, name)):
+                sides.append(f"{name}: {stroke}")
 
-def _border_width(style: str | None) -> str | None:
-    if style is None:
+        if sides:
+            return f"({', '.join(sides)})"
+
         return None
 
-    widths = {
-        "hair": "0.25pt",
-        "thin": "0.5pt",
-        "medium": "1pt",
-        "thick": "1.5pt",
-        "double": "1pt",
-    }
-    return widths.get(style, "0.5pt")
+    def __str__(self) -> str:
+        if not self.args:
+            return f"[{self.text}]"
 
-def _side_to_typst(side) -> str | None:
-    if side is None:
-        return None
+        return f"table.cell({', '.join(self.args)})[{self.text}]"
 
-    width = _border_width(side.style)
-    if width is None:
-        return None
-
-    color = _color_to_typst(side.color) or "black"
-    return f"{width} + {color}"
-
-def _border_to_typst(cell: Cell) -> str | None:
-    sides = []
-    for name in ("left", "right", "top", "bottom"):
-        stroke = _side_to_typst(getattr(cell.border, name))
-        if stroke:
-            sides.append(f"{name}: {stroke}")
-
-    if not sides:
-        return None
-
-    return f"({', '.join(sides)})"
 
 def _table_args(table: TableConfig, max_column: int) -> list[str]:
     args = []
@@ -111,11 +168,6 @@ def _table_args(table: TableConfig, max_column: int) -> list[str]:
 
     return args
 
-def _cell_to_typst(text: str, args: list[str]) -> str:
-    if not args:
-        return f"[{text}]"
-
-    return f"table.cell({', '.join(args)})[{text}]"
 
 def load_table(xlsx_path: Path, sheetname: str | None = None) -> Worksheet:
     """load a worksheet from an excel workbook"""
@@ -123,6 +175,7 @@ def load_table(xlsx_path: Path, sheetname: str | None = None) -> Worksheet:
     assert wb, "failed to load: {}".format(str(xlsx_path))
     ws = wb[sheetname] if sheetname else wb.active
     return cast(Worksheet, ws)
+
 
 def convert(
     ws: Worksheet,
@@ -162,36 +215,13 @@ def convert(
             if (r, c) in merged_cells:
                 continue
 
-            cell = ws.cell(r, c)
-            value = cell.value
-            if isinstance(value, datetime):
-                text = value.strftime(cfg.timefmt)
-            elif value is not None:
-                text = str(value)
-            else:
-                text = ""
-
-            if mod:
-                text = mod(text)
-
-            cell_args = []
-
-            if (r, c) in merged_starts:
-                rowspan, colspan = merged_starts[(r, c)]
-                cell_args.extend([
-                    f"rowspan: {rowspan}",
-                    f"colspan: {colspan}",
-                ])
-
-            fill = _fill_to_typst(cell)
-            if fill:
-                cell_args.append(f"fill: {fill}")
-
-            stroke = _border_to_typst(cell)
-            if stroke:
-                cell_args.append(f"stroke: {stroke}")
-
-            row_cells.append(_cell_to_typst(text, cell_args))
+            typst_cell = TypstCell.from_excel(
+                ws.cell(r, c),
+                cfg.timefmt,
+                span=merged_starts.get((r, c)),
+                mod=mod,
+            )
+            row_cells.append(str(typst_cell))
         typst_rows.append(", ".join(row_cells))
 
     pad = ' ' * cfg.padding

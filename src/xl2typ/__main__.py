@@ -1,6 +1,8 @@
-from . import *
-
 import argparse
+from pathlib import Path
+
+from . import Config, convert, load_table
+
 
 def run() -> None:
     cfg = Config()
@@ -35,8 +37,8 @@ def run() -> None:
 
     args = parser.parse_args()
 
-    assert args.xlsx_path.exists(), \
-        "file not found: {}".format(str(args.xlsx_path))
+    if not args.xlsx_path.exists():
+        parser.error(f"file not found: {args.xlsx_path}")
 
     cfg.padding = args.padding
     cfg.table.columns = args.columns
@@ -54,8 +56,9 @@ def run() -> None:
     if args.output is None:
         args.output = args.xlsx_path.with_suffix(".typ")
 
-    with open(args.output, 'w') as f:
+    with open(args.output, 'w', encoding="utf-8") as f:
         f.write(convert(ws, cfg))
+
 
 if __name__ == "__main__":
     run()
