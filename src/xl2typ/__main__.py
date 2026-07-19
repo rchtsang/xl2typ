@@ -14,6 +14,9 @@ def run() -> None:
         help="path to output file (default replace .xlsx with .typ)")
     parser.add_argument('--padding', type=int, default=cfg.padding,
         help=f"space padding (default: {cfg.padding})")
+    parser.add_argument('--output-format', choices=("table", "html"),
+        default=cfg.output,
+        help=f"Typst output format (default: {cfg.output})")
     parser.add_argument('--columns', default=cfg.table.columns,
         help="Typst table columns argument (default: integer max columns)")
     parser.add_argument('--rows', default=cfg.table.rows,
@@ -34,6 +37,15 @@ def run() -> None:
         help="Typst table fill argument")
     parser.add_argument('--stroke', default=cfg.table.stroke,
         help="Typst table stroke argument")
+    parser.add_argument('--html-table-class', default=cfg.html.table_class,
+        help=f"HTML table class attribute (default: {cfg.html.table_class})")
+    parser.add_argument('--html-table-id', default=cfg.html.table_id,
+        help="HTML table id attribute")
+    parser.add_argument('--html-table-style', default=cfg.html.table_style,
+        help="HTML table style attribute")
+    parser.add_argument('--no-inline-styles', action='store_false',
+        dest='inline_styles', default=cfg.html.inline_styles,
+        help="do not emit Excel fills and borders as inline CSS")
 
     args = parser.parse_args()
 
@@ -41,6 +53,7 @@ def run() -> None:
         parser.error(f"file not found: {args.xlsx_path}")
 
     cfg.padding = args.padding
+    cfg.output = args.output_format
     cfg.table.columns = args.columns
     cfg.table.rows = args.rows
     cfg.table.gutter = args.gutter
@@ -50,6 +63,10 @@ def run() -> None:
     cfg.table.align = args.align
     cfg.table.fill = args.fill
     cfg.table.stroke = args.stroke
+    cfg.html.table_class = args.html_table_class
+    cfg.html.table_id = args.html_table_id
+    cfg.html.table_style = args.html_table_style
+    cfg.html.inline_styles = args.inline_styles
 
     ws = load_table(args.xlsx_path)
 
