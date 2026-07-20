@@ -12,6 +12,8 @@ def run() -> None:
         help="path to xlsx workbook")
     parser.add_argument('-o', '--output', type=Path, default=None,
         help="path to output file (default replace .xlsx with .typ)")
+    parser.add_argument('--prefix', type=str, default=cfg.prefix,
+        help=f"prefix the typst output (default: {cfg.prefix})")
     parser.add_argument('--padding', type=int, default=cfg.padding,
         help=f"space padding (default: {cfg.padding})")
     parser.add_argument('--output-format', choices=("table", "html"),
@@ -52,6 +54,7 @@ def run() -> None:
     if not args.xlsx_path.exists():
         parser.error(f"file not found: {args.xlsx_path}")
 
+    cfg.prefix = args.prefix
     cfg.padding = args.padding
     cfg.output = args.output_format
     cfg.table.columns = args.columns
