@@ -10,6 +10,8 @@ def run() -> None:
     parser = argparse.ArgumentParser("xl2typ", description=__doc__)
     parser.add_argument('xlsx_path', type=Path,
         help="path to xlsx workbook")
+    parser.add_argument('sheetname', nargs='?', type=str, default=None,
+        help="sheetname of table (defaults to active sheet)")
     parser.add_argument('-o', '--output', type=Path, default=None,
         help="path to output file (default replace .xlsx with .typ)")
     parser.add_argument('--prefix', type=str, default=cfg.prefix,
@@ -71,7 +73,7 @@ def run() -> None:
     cfg.html.table_style = args.html_table_style
     cfg.html.inline_styles = args.inline_styles
 
-    ws = load_table(args.xlsx_path)
+    ws = load_table(args.xlsx_path, sheetname=args.sheetname)
 
     if args.output is None:
         args.output = args.xlsx_path.with_suffix(".typ")
