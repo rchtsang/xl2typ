@@ -21,3 +21,9 @@ typst compile --features html workbook.typ workbook.html
 
 HTML output uses `#html.elem` and maps Excel fills and borders to inline CSS by
 default. Use `--no-inline-styles` to only emit structure and attributes.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests
+```
