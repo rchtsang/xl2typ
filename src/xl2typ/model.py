@@ -11,6 +11,12 @@ class BorderSide:
 
 
 @dataclass(slots=True)
+class CellTextRun:
+    text: str
+    color: str | None = None
+
+
+@dataclass(slots=True)
 class CellData:
     text: str
     row: int
@@ -19,6 +25,7 @@ class CellData:
     colspan: int = 1
     fill: str | None = None
     font_color: str | None = None
+    runs: list[CellTextRun] = field(default_factory=list)
     borders: dict[str, BorderSide] = field(default_factory=dict)
 
     @property

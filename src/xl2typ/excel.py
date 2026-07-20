@@ -5,15 +5,16 @@ from typing import cast
 
 from openpyxl import load_workbook
 from openpyxl.cell.cell import Cell
+from openpyxl.cell.rich_text import CellRichText, TextBlock
 from openpyxl.utils import range_boundaries
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .model import BorderSide, CellData, CellSpan
+from .model import BorderSide, CellData, CellSpan, CellTextRun
 
 
 def load_table(xlsx_path: Path, sheetname: str | None = None) -> Worksheet:
     """Load a worksheet from an Excel workbook."""
-    wb = load_workbook(xlsx_path)
+    wb = load_workbook(xlsx_path, rich_text=True)
     assert wb, "failed to load: {}".format(str(xlsx_path))
     ws = wb[sheetname] if sheetname else wb.active
     return cast(Worksheet, ws)
@@ -78,9 +79,10 @@ def _cell_data(
     span: CellSpan | None = None,
     mod: Callable[[str], str] | None = None,
 ) -> CellData:
-    text = _cell_text(cell.value, timefmt)
+    text, runs = _cell_text(cell, timefmt)
     if mod:
         text = mod(text)
+        runs = []
 
     rowspan, colspan = span if span else (1, 1)
     return CellData(
@@ -91,11 +93,32 @@ def _cell_data(
         colspan=colspan,
         fill=_fill(cell),
         font_color=_font_color(cell),
+        runs=runs,
         borders=_border(cell),
     )
 
 
-def _cell_text(value, timefmt: str) -> str:
+def _cell_text(cell: Cell, timefmt: str) -> tuple[str, list[CellTextRun]]:
+    value = cell.value
+    if isinstance(value, CellRichText):
+        base_color = _font_color(cell)
+        runs = [
+            CellTextRun(text, color)
+            for text, color in (_rich_text_part(part, base_color) for part in value)
+            if text
+        ]
+        return "".join(run.text for run in runs), runs
+
+    return _plain_text(value, timefmt), []
+
+
+def _rich_text_part(part: str | TextBlock, base_color: str | None) -> tuple[str, str | None]:
+    if isinstance(part, TextBlock):
+        return part.text, _color(part.font.color)
+    return str(part), base_color
+
+
+def _plain_text(value, timefmt: str) -> str:
     if isinstance(value, datetime):
         return value.strftime(timefmt)
     if value is not None:

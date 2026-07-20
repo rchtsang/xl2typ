@@ -4,13 +4,14 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from .config import Config, HtmlConfig, OutputFormat, TableConfig
 from .excel import load_table, worksheet_to_cells
-from .model import BorderSide, CellData
+from .model import BorderSide, CellData, CellTextRun
 from .render_html import HtmlCell, render_html_table
 from .render_typst import TypstCell, render_table
 
 __all__ = [
     "BorderSide",
     "CellData",
+    "CellTextRun",
     "Config",
     "HtmlCell",
     "HtmlConfig",

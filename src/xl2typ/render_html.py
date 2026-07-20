@@ -7,7 +7,7 @@ from .model import BorderSide, CellData
 @dataclass(slots=True)
 class HtmlCell:
     """Typst html.elem representation of one HTML table cell."""
-    text: str
+    body: str
     attrs: dict[str, str] = field(default_factory=dict)
 
     @classmethod
@@ -21,11 +21,11 @@ class HtmlCell:
         if inline_styles and (style := _css_style(cell)):
             attrs["style"] = style
 
-        return cls(cell.text, attrs)
+        return cls(_cell_body(cell), attrs)
 
     def __str__(self) -> str:
         attrs = f", attrs: {_html_attrs(self.attrs)}" if self.attrs else ""
-        return f'#html.elem("td"{attrs})[{self.text}]'
+        return f'#html.elem("td"{attrs})[{self.body}]'
 
 
 def render_html_table(rows: list[list[CellData]], cfg: Config) -> str:
@@ -71,7 +71,7 @@ def _css_style(cell: CellData) -> str | None:
     styles = []
     if cell.fill:
         styles.append(f"background-color: {cell.fill}")
-    if cell.font_color:
+    if cell.font_color and not cell.runs:
         styles.append(f"color: {cell.font_color}")
 
     for name, side in cell.borders.items():
@@ -85,3 +85,16 @@ def _css_style(cell: CellData) -> str | None:
 
 def _css_border(side: BorderSide) -> str:
     return f"{side.width} solid {side.color}"
+
+
+def _cell_body(cell: CellData) -> str:
+    if cell.runs:
+        return "".join(_text_run(run.text, run.color) for run in cell.runs)
+    return cell.text
+
+
+def _text_run(text: str, color: str | None) -> str:
+    if color:
+        attrs = _html_attrs({"style": f"color: {color};"})
+        return f'#html.elem("span", attrs: {attrs})[{text}]'
+    return text

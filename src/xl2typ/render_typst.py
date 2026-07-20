@@ -83,9 +83,17 @@ def _typst_color(color: str) -> str:
 
 
 def _cell_body(cell: CellData) -> str:
+    if cell.runs:
+        return "".join(_text_run(run.text, run.color) for run in cell.runs)
     if cell.font_color:
-        return f"#text(fill: {_typst_color(cell.font_color)})[{cell.text}]"
+        return _text_run(cell.text, cell.font_color)
     return cell.text
+
+
+def _text_run(text: str, color: str | None) -> str:
+    if color:
+        return f"#text(fill: {_typst_color(color)})[{text}]"
+    return text
 
 
 def _typst_border(borders: dict[str, BorderSide]) -> str | None:
