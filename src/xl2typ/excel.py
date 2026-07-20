@@ -90,6 +90,7 @@ def _cell_data(
         rowspan=rowspan,
         colspan=colspan,
         fill=_fill(cell),
+        font_color=_font_color(cell),
         borders=_border(cell),
     )
 
@@ -117,6 +118,10 @@ def _fill(cell: Cell) -> str | None:
         return None
 
     return _color(cell.fill.fgColor)
+
+
+def _font_color(cell: Cell) -> str | None:
+    return _color(cell.font.color)
 
 
 def _border_width(style: str | None) -> str | None:

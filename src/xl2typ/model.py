@@ -18,6 +18,7 @@ class CellData:
     rowspan: int = 1
     colspan: int = 1
     fill: str | None = None
+    font_color: str | None = None
     borders: dict[str, BorderSide] = field(default_factory=dict)
 
     @property

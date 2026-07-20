@@ -7,7 +7,7 @@ from .model import BorderSide, CellData
 @dataclass(slots=True)
 class TypstCell:
     """Typst table.cell representation of one Excel cell."""
-    text: str
+    body: str
     args: list[str] = field(default_factory=list)
 
     @classmethod
@@ -26,13 +26,13 @@ class TypstCell:
         if stroke := _typst_border(cell.borders):
             args.append(f"stroke: {stroke}")
 
-        return cls(cell.text, args)
+        return cls(_cell_body(cell), args)
 
     def __str__(self) -> str:
         if not self.args:
-            return f"[{self.text}]"
+            return f"[{self.body}]"
 
-        return f"table.cell({', '.join(self.args)})[{self.text}]"
+        return f"table.cell({', '.join(self.args)})[{self.body}]"
 
 
 def render_table(rows: list[list[CellData]], cfg: Config, max_column: int) -> str:
@@ -80,6 +80,12 @@ def _typst_color(color: str) -> str:
     if color.startswith("#"):
         return f'rgb("{color}")'
     return color
+
+
+def _cell_body(cell: CellData) -> str:
+    if cell.font_color:
+        return f"#text(fill: {_typst_color(cell.font_color)})[{cell.text}]"
+    return cell.text
 
 
 def _typst_border(borders: dict[str, BorderSide]) -> str | None:

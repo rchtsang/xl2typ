@@ -71,6 +71,8 @@ def _css_style(cell: CellData) -> str | None:
     styles = []
     if cell.fill:
         styles.append(f"background-color: {cell.fill}")
+    if cell.font_color:
+        styles.append(f"color: {cell.font_color}")
 
     for name, side in cell.borders.items():
         styles.append(f"border-{name}: {_css_border(side)}")
